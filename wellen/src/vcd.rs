@@ -48,6 +48,8 @@ pub enum VcdParseError {
     VcdUnexpectedBodyToken(String),
     #[error("[vcd] expected an id for a value change, but did not find one")]
     VcdEmptyId,
+    #[error("[vcd] value change for an id that was never declared by a $var: {0}")]
+    VcdUndeclaredId(String),
     /// This is not really an error, but our parser has to terminate and start a new attempt
     /// at interpreting ids. This error should never reach any user.
     #[error("[vcd] non-contiguous ids detected, applying a work around.")]
@@ -749,6 +751,10 @@ const ID_CHAR_MIN: u8 = b'!';
 const ID_CHAR_MAX: u8 = b'~';
 const NUM_ID_CHARS: u64 = (ID_CHAR_MAX - ID_CHAR_MIN + 1) as u64;
 
+fn undeclared_id(id: &[u8]) -> VcdParseError {
+    VcdParseError::VcdUndeclaredId(String::from_utf8_lossy(id).into_owned())
+}
+
 /// Copied from https://github.com/kevinmehall/rust-vcd, licensed under MIT
 #[inline]
 fn id_to_int(id: &[u8]) -> Option<u64> {
@@ -1245,8 +1251,14 @@ impl ParseBodyOutput<WellenError> for VcdEncoder<'_> {
                         return Err(VcdParseError::VcdEmptyId.into());
                     }
                 },
-                Some(lookup) => lookup[id].index() as u64,
+                Some(lookup) => match lookup.get(id) {
+                    Some(signal_ref) => signal_ref.index() as u64,
+                    None => return Err(undeclared_id(id).into()),
+                },
             };
+            if !self.enc.has_signal(num_id) {
+                return Err(undeclared_id(id).into());
+            }
 
             if has_escape {
                 // Substitute escape sequences as defined in libfst: "\\XXX" octal escapes and simple single-character escapes.
@@ -1515,7 +1527,10 @@ where
                     return Err(VcdParseError::VcdEmptyId.into());
                 }
             },
-            Some(lookup) => lookup[id].index() as u64,
+            Some(lookup) => match lookup.get(id) {
+                Some(signal_ref) => signal_ref.index() as u64,
+                None => return Err(undeclared_id(id).into()),
+            },
         };
 
         if has_escape {

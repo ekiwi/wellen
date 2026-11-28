@@ -171,6 +171,25 @@ fn load_github_issue_18() {
     assert!(r.err().unwrap().to_string().contains("expected an id"));
 }
 
+/// A value change that refers to an id which was never declared by a `$var` used to panic.
+/// https://github.com/ekiwi/wellen/issues/152
+#[test]
+fn undeclared_id_is_an_error_issue_152() {
+    let opts = LoadOptions {
+        multi_thread: false,
+        remove_scopes_with_empty_name: false,
+    };
+    // the second file declares an id that is far from the others, which switches to an id map
+    for filename in [
+        "inputs/github_issues/undeclared_id.vcd",
+        "inputs/github_issues/undeclared_id_map.vcd",
+    ] {
+        let r = read_with_options(filename, &opts);
+        assert!(r.is_err(), "{filename} should fail to load");
+        assert!(r.err().unwrap().to_string().contains("never declared"));
+    }
+}
+
 /// https://github.com/ekiwi/wellen/issues/36
 /// The problem was that wellen was interpreting an array index as a bit index.
 /// We are working around this now by checking bit index against the width.

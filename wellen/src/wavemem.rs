@@ -519,6 +519,11 @@ impl Encoder {
         self.skipping_time_step = false;
     }
 
+    /// Checks whether `id` refers to a signal that is stored in this encoder.
+    pub fn has_signal(&self, id: u64) -> bool {
+        matches!(self.signals.get(id as usize), Some(Some(_)))
+    }
+
     /// Call with an unaltered VCD value.
     pub fn vcd_value_change(&mut self, id: u64, value: &[u8]) {
         debug_assert!(
