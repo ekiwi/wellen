@@ -481,6 +481,12 @@ impl Var {
         &hierarchy[self.name]
     }
 
+    /// The scope containing this variable, or None for a top-level variable.
+    #[inline]
+    pub fn parent_scope(&self) -> Option<ScopeRef> {
+        self.parent
+    }
+
     /// Full hierarchical name of the variable.
     pub fn full_name(&self, hierarchy: &Hierarchy) -> String {
         match self.parent {
