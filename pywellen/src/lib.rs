@@ -237,6 +237,15 @@ impl Var {
         self.h()[self.id].index().map(|i| (i.msb(), i.lsb()))
     }
 
+    /// The scope containing this variable, or None for a top-level variable.
+    #[getter]
+    pub fn parent_scope(&self) -> Option<Scope> {
+        self.h()[self.id].parent_scope().map(|id| Scope {
+            waves: self.waves.clone(),
+            id,
+        })
+    }
+
     #[getter]
     pub fn bitwidth(&self) -> Option<u32> {
         self.h()[self.id].length(&self.h())

@@ -52,6 +52,16 @@ def test_var_index():
     assert wave["simulation.clock_iht"].index is None
 
 
+def test_var_parent_scope():
+    wave = Waveform(_git_root_rel("wellen/inputs/icarus/counter_tb.vcd"))
+    # These declarations share a VCD identifier but belong to different scopes.
+    assert wave["counter_tb.clock"].parent_scope == wave["counter_tb"]
+    assert wave["counter_tb.top.clock"].parent_scope == wave["counter_tb.top"]
+
+    unscoped = Waveform(_git_root_rel("wellen/inputs/ghdl/alu.vcd"))
+    assert unscoped["op1"].parent_scope is None
+
+
 def test_var_change_access():
     """
     We automagically load signals if needed in order to provide an interface similar to vcdvcd
